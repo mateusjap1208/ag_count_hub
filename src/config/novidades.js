@@ -6,6 +6,17 @@
  */
 module.exports = [
   {
+    build: 124,
+    data: "2026-11-28",
+    titulo: "Estoque com visão de obra",
+    itens: [
+      "Novo card \"Cobertura do estoque (meses)\": estoque próprio dividido pelo consumo médio dos últimos 3 meses, com as entradas e saídas do mês na dica e a conferência saldo anterior + entradas − saídas = saldo do mês.",
+      "Novo card e tabela \"Comprado e não aplicado\": material com última entrada há mais de 90 dias e nenhum consumo depois dela.",
+      "Nova tabela \"Material parado\": Baixo Giro e Obsoleto, do maior valor para o menor, para remanejar ou vender.",
+      "Saíram os cards Entradas no período, Saídas no período e Materiais."
+    ]
+  },
+  {
     build: 123,
     data: "2026-11-26",
     titulo: "Adiantamentos com visão de obra",
