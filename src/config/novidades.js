@@ -6,6 +6,14 @@
  */
 module.exports = [
   {
+    build: 127,
+    data: "2026-11-28",
+    titulo: "Seguros sem o gráfico por seguradora",
+    itens: [
+      "Saiu o gráfico \"Saldo a apropriar por seguradora\". A seguradora de cada apólice continua nas tabelas Apólices da obra e Fluxo de apropriação por contrato."
+    ]
+  },
+  {
     build: 126,
     data: "2026-11-28",
     titulo: "Seguros e Garantias com visão de obra",

@@ -117,7 +117,6 @@ module.exports = {
         return out;
       },
     },
-    { id: 'seguradora', label: 'Saldo a apropriar por seguradora', field: 'seguradora', value: 'aApropriar', chart: 'hbar', top: 10 },
   ],
   /** Fluxo mensal: realizado no ano (até a competência) e a apropriar nos 12 meses seguintes */
   statementFn: (s, scope) => {
