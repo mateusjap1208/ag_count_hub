@@ -6,6 +6,19 @@
  */
 module.exports = [
   {
+    build: 126,
+    data: "2026-11-28",
+    titulo: "Seguros e Garantias com visão de obra",
+    itens: [
+      "Novo quadro \"Fluxo de apropriação por contrato\": uma linha por contrato e uma coluna por mês (de janeiro até 12 meses após a competência), alternando entre Mensal e Acumulado, com totais por mês e download em CSV.",
+      "O \"Fluxo mensal de apropriação\" passa a mostrar também o acumulado desde janeiro em cada mês.",
+      "Nova tabela \"Apólices da obra\": vigência, dias para vencer, situação, prêmio, apropriado e a apropriar, do vencimento mais próximo para o mais distante.",
+      "Novo \"Calendário de vigência\": uma barra por apólice na régua de tempo, com a competência marcada e a cor pela situação.",
+      "Novo card \"Próximo vencimento\" no lugar de \"A apropriar em 12 meses\" e \"Apólices vigentes\"; \"Vencem em 90 dias\" mostra o prêmio dessas apólices.",
+      "Saiu o gráfico \"Apropriado no ano por centro de lucro\"."
+    ]
+  },
+  {
     build: 125,
     data: "2026-11-28",
     titulo: "Gráficos do Estoque mais enxutos",

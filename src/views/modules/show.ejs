@@ -261,11 +261,11 @@
       <div class="fluxo-trilha" tabindex="0" aria-label="Linha do tempo mês a mês (role para os lados)">
         <ol class="fluxo-meses">
           <% fx.meses.forEach(x => { %>
-            <li class="fluxo-mes <%= x.fase %>" title="<%= x.nome %>: <%= fmt.currency(x.valor, cur) %>">
+            <li class="fluxo-mes <%= x.fase %>" title="<%= x.nome %>: <%= fmt.currency(x.valor, cur) %> no mês · <%= fmt.currency(x.acumulado, cur) %> acumulado desde janeiro">
               <span class="fm-valor"><%= fmt.kpi(x.valor, 'currency', cur) %></span>
               <span class="fm-barra" data-h="<%= Math.round(Math.abs(x.valor) / fx.max * 100) %>"></span>
               <span class="fm-ponto"></span>
-              <span class="fm-mes"><%= x.rotulo %><% if (x.fase === 'atual') { %><em>competência</em><% } %></span>
+              <span class="fm-mes"><%= x.rotulo %><% if (x.fase === 'atual') { %><em>competência</em><% } %><% if (x.acumulado != null) { %><span class="fm-acum">acum. <%= fmt.compact(x.acumulado, cur) %></span><% } %></span>
             </li>
           <% }) %>
         </ol>
@@ -331,6 +331,9 @@
       <% } %>
     </div>
   <% } %>
+
+  <%# Cards novos de Seguros e Garantias: depois da linha do tempo por contrato %>
+  <% if (view.segurosObra) { %><%- include('../partials/seguros-obra', { so: view.segurosObra, cur, fmt }) %><% } %>
 
   <%# Detalhamento (tabela analítica) e exportações: concentrados na tela Relatórios %>
   </div><%# fim dos quadros reordenáveis %>
