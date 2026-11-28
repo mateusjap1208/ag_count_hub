@@ -9,6 +9,7 @@ const temasBalanco = require('../services/temasBalanco');
 const clientesObra = require('../services/clientesObra');
 const adiantamentosAbertos = require('../services/adiantamentosAbertos');
 const estoqueObra = require('../services/estoqueObra');
+const segurosObra = require('../services/segurosObra');
 const fmt = require('../utils/format');
 const { sessionScope } = require('../middlewares/locals');
 
@@ -166,7 +167,25 @@ exports.show = async (req, res, next) => {
         temasBalanco.montar(def.slug, scope, deps).catch(() => null),
       ]);
     }
-    if (def.slug === 'seguros-garantias' && !view.empty) view.contratosSeguro = segurosTimeline.contratos(await Report.getAllRows(def.slug, scope));
+    // Seguros e Garantias: linha do tempo por contrato e visão de obra (apólices, fluxo por contrato, calendário de vigência);
+    // o card "Próximo vencimento" entra no lugar de "A apropriar em 12 meses" e "Apólices vigentes"
+    if (def.slug === 'seguros-garantias' && !view.empty) {
+      const linhas = await Report.getAllRows(def.slug, scope);
+      view.contratosSeguro = segurosTimeline.contratos(linhas);
+      const so = segurosObra.montar(linhas, { periodo: scope.period });
+      view.segurosObra = so;
+      const cur = view.currency || 'BRL';
+      const v90 = view.kpis.find((k) => k.label === 'Vencem em 90 dias');
+      if (v90 && so.vence90.quantidade) v90.hint = `Prêmio de ${fmt.currency(so.vence90.premio, cur)}`;
+      const p = so.proximo;
+      view.kpis.push(p
+        ? {
+          label: 'Próximo vencimento', value: Math.max(0, p.dias), format: 'number',
+          tone: p.dias <= 30 ? 'neg' : p.dias <= 90 ? 'warn' : undefined,
+          hint: `dias · ${fmt.date(p.fim)} · ${p.contrato}${p.denominacao ? ` · ${p.denominacao}` : ''}`,
+        }
+        : { label: 'Próximo vencimento', value: null, format: 'number', hint: 'Nenhuma apólice vigente nesta seleção' });
+    }
     const columns = [
       ...(scope.company === Report.ALL ? [{ key: 'empresa', label: 'Empresa', type: 'string' }] : []),
       ...view.def.columns.map(({ key, label, type, format }) => ({ key, label, type, format })),

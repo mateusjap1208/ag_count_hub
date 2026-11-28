@@ -2287,6 +2287,43 @@
   };
   if (document.readyState === 'complete') setTimeout(centrarCompetencia, 0); else window.addEventListener('load', centrarCompetencia);
 
+  /* ---------- Seguros: calendário de vigência (posições vêm em data-*, sem style inline) ---------- */
+  document.querySelectorAll('.seg-cal [data-pos]').forEach((el) => el.style.setProperty('--pos', `${el.dataset.pos}%`));
+  document.querySelectorAll('.seg-cal-barra[data-esq]').forEach((el) => {
+    el.style.setProperty('--esq', `${el.dataset.esq}%`);
+    el.style.setProperty('--larg', `${el.dataset.larg}%`);
+  });
+
+  /* ---------- Seguros: fluxo de apropriação por contrato (Mensal × Acumulado e CSV) ---------- */
+  document.querySelectorAll('[data-seg-fluxo]').forEach((card) => {
+    const tab = card.querySelector('table');
+    if (!tab) return;
+    const botoes = card.querySelectorAll('[data-seg-modo]');
+    botoes.forEach((b) => b.addEventListener('click', () => {
+      tab.dataset.modo = b.dataset.segModo;
+      botoes.forEach((x) => { x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+    }));
+    // CSV no padrão brasileiro (ponto e vírgula, vírgula decimal), com as linhas visíveis e o modo escolhido
+    card.querySelector('[data-seg-csv]')?.addEventListener('click', () => {
+      const modo = tab.dataset.modo === 'acumulado' ? 'a' : 'm';
+      const cel = (td) => {
+        const v = td.dataset[modo] ?? td.dataset.v;
+        const txt = v != null ? String(v).replace('.', ',') : td.textContent.trim();
+        return /[;"\n]/.test(txt) ? `"${txt.replace(/"/g, '""')}"` : txt;
+      };
+      const cab = [...tab.tHead.rows[0].cells].map((th) => th.childNodes[0].textContent.trim());
+      const linhas = [...tab.tBodies[0].rows].filter((tr) => !tr.classList.contains('hidden')).map((tr) => [...tr.cells].map(cel));
+      const total = [...tab.tFoot.rows[0].cells].flatMap((td) => [cel(td), ...Array(Math.max(0, td.colSpan - 1)).fill('')]);
+      const csv = [cab, ...linhas, total].map((l) => l.join(';')).join('\r\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8' }));
+      a.download = `fluxo-apropriacao-por-contrato-${modo === 'a' ? 'acumulado' : 'mensal'}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+    });
+  });
+
   /* ---------- Indicadores: ponteiro do velocímetro gira até o valor ---------- */
   document.querySelectorAll('.g-ponteiro[data-ang]').forEach((p) => p.style.setProperty('--ang', `${p.dataset.ang}deg`));
 

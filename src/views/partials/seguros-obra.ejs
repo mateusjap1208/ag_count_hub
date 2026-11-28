@@ -1,0 +1,121 @@
+<%# Seguros e Garantias · visão de obra (services/segurosObra.js): fluxo de apropriação por contrato, apólices da obra e calendário de vigência. Recebe: so, cur, fmt %>
+<% const data = (d) => d ? d.split('-').reverse().join('/') : '—';
+   const n2 = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+   const fx = so.fluxo; const iComp = so.meses.findIndex(x => x.fase === 'atual'); %>
+
+<%# Fluxo de apropriação por contrato: uma linha por contrato, uma coluna por mês; seletor Mensal × Acumulado %>
+<div class="card bloco-largo seg-fluxo" data-ordem-chave="fluxo-por-contrato" data-seg-fluxo>
+  <div class="card-head">
+    <h2>Fluxo de apropriação por contrato</h2>
+    <span class="hint">De janeiro até 12 meses após a competência · acumulado desde o início de cada contrato · valores em <%= cur %></span>
+  </div>
+  <% if (!fx.contratos.length) { %>
+    <p class="hint">Nenhum contrato com saldo a apropriar ou apropriação no período nesta seleção.</p>
+  <% } else { %>
+    <div class="seg-fluxo-barra">
+      <div class="chips-row" role="group" aria-label="Valores do quadro">
+        <button type="button" class="chip active" data-seg-modo="mensal" aria-pressed="true">Mensal</button>
+        <button type="button" class="chip" data-seg-modo="acumulado" aria-pressed="false">Acumulado</button>
+      </div>
+      <input class="input" type="search" placeholder="Buscar contrato, apólice ou seguradora" data-filtro-tabela="#tab-seg-fluxo" aria-label="Buscar contrato, apólice ou seguradora">
+      <button type="button" class="btn btn-ghost" data-seg-csv><%- include('icon', { name: 'download' }) %>Baixar CSV</button>
+    </div>
+    <p class="conta-arr-resumo"><%= fmt.number(fx.total) %> contratos · prêmio <strong><%= fmt.currency(fx.premio, cur) %></strong> · saldo a apropriar <strong><%= fmt.currency(fx.aApropriar, cur) %></strong><% if (fx.total > fx.contratos.length) { %> · mostrando os <%= fmt.number(fx.contratos.length) %> de maior saldo (os totais incluem todos)<% } %></p>
+    <div class="table-wrap seg-fluxo-wrap">
+      <table id="tab-seg-fluxo" class="seg-fluxo-tab" data-modo="mensal">
+        <thead><tr>
+          <th class="seg-fixa">Contrato</th><th>Apólice / garantia</th><th>Seguradora</th><th class="num">Prêmio</th><th class="num">Saldo a apropriar</th>
+          <% so.meses.forEach((x) => { %><th class="num seg-mes <%= x.fase %>" data-mes="<%= x.chave %>"><%= x.rotulo %><% if (x.fase === 'atual') { %><em>competência</em><% } %></th><% }) %>
+        </tr></thead>
+        <tbody>
+          <% fx.contratos.forEach(c => { %>
+            <tr>
+              <td class="seg-fixa"><%= c.contrato %></td>
+              <td class="cli-texto"><%= c.denominacao || '—' %></td>
+              <td><%= c.seguradora || '—' %></td>
+              <td class="num" data-v="<%= c.premio %>"><%= n2(c.premio) %></td>
+              <td class="num" data-v="<%= c.aApropriar %>"><%= n2(c.aApropriar) %></td>
+              <% so.meses.forEach((x, i) => { %><td class="num seg-mes <%= x.fase %>" data-m="<%= c.mensal[i] %>" data-a="<%= c.acumulado[i] %>"><span class="seg-m"><%= c.mensal[i] ? n2(c.mensal[i]) : '—' %></span><span class="seg-a"><%= c.acumulado[i] ? n2(c.acumulado[i]) : '—' %></span></td><% }) %>
+            </tr>
+          <% }) %>
+        </tbody>
+        <tfoot><tr>
+          <td class="seg-fixa" colspan="3">Total</td>
+          <td class="num" data-v="<%= fx.premio %>"><%= n2(fx.premio) %></td>
+          <td class="num" data-v="<%= fx.aApropriar %>"><%= n2(fx.aApropriar) %></td>
+          <% so.meses.forEach((x, i) => { %><td class="num seg-mes <%= x.fase %>" data-m="<%= fx.totalMensal[i] %>" data-a="<%= fx.totalAcumulado[i] %>"><span class="seg-m"><%= n2(fx.totalMensal[i]) %></span><span class="seg-a"><%= n2(fx.totalAcumulado[i]) %></span></td><% }) %>
+        </tr></tfoot>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%# Apólices da obra: do vencimento mais próximo para o mais distante %>
+<div class="card bloco-largo cli-faturas seg-apolices" data-ordem-chave="apolices-da-obra">
+  <div class="card-head">
+    <h2>Apólices da obra</h2>
+    <span class="hint">Do vencimento mais próximo para o mais distante · dias contados do fim da competência · valores em <%= cur %></span>
+  </div>
+  <% if (!so.apolices.length) { %>
+    <p class="hint">Nenhuma apólice nesta seleção.</p>
+  <% } else { %>
+    <p class="conta-arr-resumo"><%= fmt.number(so.totalApolices) %> apólices<% if (so.vence90.quantidade) { %> · <strong><%= fmt.number(so.vence90.quantidade) %></strong> vencem em até 90 dias (prêmio <%= fmt.currency(so.vence90.premio, cur) %>)<% } %><% if (so.proximo) { %> · próximo vencimento: <strong><%= data(so.proximo.fim) %></strong> (<%= so.proximo.contrato %>)<% } %></p>
+    <div class="tl-picker"><input class="input" type="search" placeholder="Buscar contrato, apólice ou seguradora" data-filtro-tabela="#tab-seg-apolices" aria-label="Buscar contrato, apólice ou seguradora"></div>
+    <div class="table-wrap conta-arr-wrap">
+      <table id="tab-seg-apolices">
+        <thead><tr>
+          <th>Contrato</th><th>Apólice / garantia</th><th>Seguradora</th><% if (!so.obra) { %><th>Centro de lucro</th><% } %>
+          <th>Início</th><th>Fim</th><th class="num">Dias para vencer</th><th>Situação</th><th class="num">Prêmio</th><th class="num">Apropriado</th><th class="num">% apropriado</th><th class="num">A apropriar</th>
+        </tr></thead>
+        <tbody>
+          <% so.apolices.forEach(c => { %>
+            <tr>
+              <td><%= c.contrato %></td>
+              <td class="cli-texto"><%= c.denominacao || '—' %></td>
+              <td><%= c.seguradora || '—' %></td>
+              <% if (!so.obra) { %><td><%= c.centroLucro || '—' %></td><% } %>
+              <td><%= data(c.inicio) %></td>
+              <td><%= data(c.fim) %></td>
+              <td class="num"><%= c.situacao === 'Encerrada' ? '—' : fmt.number(Math.max(0, c.dias)) %></td>
+              <td><span class="cli-sit" data-sit="<%= c.tom %>"><%= c.situacao %></span></td>
+              <td class="num"><%= fmt.currency(c.premio, cur) %></td>
+              <td class="num"><%= fmt.currency(c.apropriadoAcumulado, cur) %></td>
+              <td class="num"><%= c.pct.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) %>%</td>
+              <td class="num <%= c.aApropriar < 0 ? 'neg' : '' %>"><%= fmt.currency(c.aApropriar, cur) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%# Calendário de vigência: uma barra por apólice na régua de tempo, com a competência marcada %>
+<% if (so.calendario) { const cal = so.calendario; %>
+<div class="card bloco-largo seg-cal" data-ordem-chave="calendario-vigencia">
+  <div class="card-head">
+    <h2>Calendário de vigência</h2>
+    <span class="hint">Início e fim de cada apólice, de <%= data(cal.de) %> a <%= data(cal.ate) %> · a linha marca o fim da competência<% if (cal.total > cal.itens.length) { %> · mostrando <%= fmt.number(cal.itens.length) %> de <%= fmt.number(cal.total) %><% } %></span>
+  </div>
+  <div class="seg-cal-legenda" aria-hidden="true">
+    <span class="lg" data-sit="ok">Vigente</span><span class="lg" data-sit="atencao">Vence em até 90 dias</span><span class="lg" data-sit="critico">Vence em até 30 dias</span><span class="lg" data-sit="neutro">Encerrada ou a iniciar</span>
+  </div>
+  <div class="seg-cal-grade">
+    <div class="seg-cal-regua" aria-hidden="true">
+      <span class="seg-cal-ini"><%= data(cal.de).slice(3) %></span>
+      <% cal.anos.forEach(a => { %><span class="seg-cal-ano" data-pos="<%= a.pos %>"><%= a.ano %></span><% }) %>
+      <span class="seg-cal-fim"><%= data(cal.ate).slice(3) %></span>
+    </div>
+    <% cal.itens.forEach(x => { %>
+      <div class="seg-cal-linha">
+        <div class="seg-cal-nome" title="<%= x.contrato %> · <%= x.denominacao %> · <%= x.seguradora %>"><strong><%= x.contrato %></strong> <%= x.denominacao || '' %></div>
+        <div class="seg-cal-trilho">
+          <% cal.anos.forEach(a => { %><span class="seg-cal-div" data-pos="<%= a.pos %>" aria-hidden="true"></span><% }) %>
+          <span class="seg-cal-hoje" data-pos="<%= cal.competencia %>" aria-hidden="true"></span>
+          <span class="seg-cal-barra" data-sit="<%= x.tom %>" data-esq="<%= x.esq %>" data-larg="<%= x.larg %>" title="<%= x.contrato %>: <%= data(x.inicio) %> a <%= data(x.fim) %> · <%= x.situacao %>"><span class="sr-only"><%= data(x.inicio) %> a <%= data(x.fim) %>, <%= x.situacao %></span></span>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+</div>
+<% } %>
