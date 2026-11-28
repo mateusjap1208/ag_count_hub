@@ -326,10 +326,12 @@ const modules = [
     ],
     breakdowns: [
       { id: 'posse', label: 'Estoque próprio × estoque de terceiros', field: 'posse', value: 'valor', chart: 'doughnut', order: ['Estoque próprio', 'Estoque de terceiros'] },
-      { id: 'giro', label: 'Valor por status de giro', field: 'statusGiro', value: 'valor', chart: 'bar', order: ['Saudável', 'Atenção', 'Baixo Giro', 'Obsoleto', 'Sem dados'] },
-      { id: 'classe', label: 'Maiores classes de avaliação', field: 'classe', value: 'valor', chart: 'hbar', top: 10 },
-      { id: 'tipo', label: 'Valor por tipo de material', field: 'tipoMaterial', value: 'valor', chart: 'doughnut', top: 8 },
-      { id: 'centro', label: 'Maiores centros (plantas)', field: 'centro', value: 'valor', chart: 'hbar', top: 10 },
+      // Próprio + terceiros, só para os cards (Itens obsoletos, Sem giro > 180 dias)
+      { id: 'giro', field: 'statusGiro', value: 'valor', chart: null },
+      // Gráficos só com o estoque próprio (o de terceiros, quase todo na classe 1150, já aparece na rosca acima);
+      // ids novos para os resumos gravados antes serem recalculados a partir das linhas
+      { id: 'giroProprio', label: 'Valor por status de giro (estoque próprio)', spread: (r) => (r.posse === 'Estoque de terceiros' ? [] : [[r.statusGiro || 'Sem dados', r.valor || 0]]), chart: 'bar', order: ['Saudável', 'Atenção', 'Baixo Giro', 'Obsoleto', 'Sem dados'] },
+      { id: 'classeProprio', label: 'Maiores classes de avaliação (estoque próprio)', spread: (r) => (r.posse === 'Estoque de terceiros' ? [] : [[r.classe || 'Não informada', r.valor || 0]]), chart: 'hbar', top: 10 },
     ],
     kpis: (s) => {
       const t = (k) => s.totals?.[k]?.sum ?? 0;

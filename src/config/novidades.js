@@ -6,6 +6,15 @@
  */
 module.exports = [
   {
+    build: 125,
+    data: "2026-11-28",
+    titulo: "Gráficos do Estoque mais enxutos",
+    itens: [
+      "Saíram os gráficos Valor por tipo de material e Maiores centros (plantas).",
+      "Valor por status de giro e Maiores classes de avaliação passam a mostrar só o estoque próprio; o estoque de terceiros continua na rosca Estoque próprio × estoque de terceiros."
+    ]
+  },
+  {
     build: 124,
     data: "2026-11-28",
     titulo: "Estoque com visão de obra",
