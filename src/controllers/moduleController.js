@@ -8,6 +8,8 @@ const painelPatrimonial = require('../services/painelPatrimonial');
 const temasBalanco = require('../services/temasBalanco');
 const clientesObra = require('../services/clientesObra');
 const adiantamentosAbertos = require('../services/adiantamentosAbertos');
+const estoqueObra = require('../services/estoqueObra');
+const fmt = require('../utils/format');
 const { sessionScope } = require('../middlewares/locals');
 
 /**
@@ -96,6 +98,41 @@ exports.show = async (req, res, next) => {
       view.kpis.push(card);
       // Aging como primeiro gráfico (onde ficava a rosca por tipo)
       view.charts.unshift({ id: 'aging', label: 'Adiantamentos a fornecedores por idade (aging)', type: 'bar', isCount: false, currency: aa ? aa.moeda : undefined, labels: aa && !aa.vazio ? aa.aging.labels : [], values: aa && !aa.vazio ? aa.aging.values : [] });
+    }
+    // Estoque: visão de obra (cobertura, comprado e não aplicado, material parado), no lugar dos cards
+    // "Entradas no período", "Saídas no período" e "Materiais"
+    if (def.slug === 'estoque' && !view.empty) {
+      view.estoqueObra = await (async () => {
+        const anteriores = {};
+        let p = scope.period;
+        for (let i = 0; i < 2; i++) {
+          p = estoqueObra.mesAnterior(p);
+          anteriores[p] = await Report.getAllRows('estoque', { ...scope, period: p }).catch(() => []);
+        }
+        const eo = estoqueObra.montar(await Report.getAllRows('estoque', scope), { periodo: scope.period, anteriores });
+        // Com filtro de Propriedade/Status Giro os itens mudam de grupo entre os meses: a conferência não vale
+        if ((def.rowFilters || []).some((f) => scope.rowFilters?.[f.param])) eo.conferencia = null;
+        return eo;
+      })().catch(() => null);
+      const eo = view.estoqueObra;
+      if (eo) {
+        const cur = view.currency || 'BRL';
+        const media = eo.mesesNaMedia > 1 ? `média de ${eo.mesesNaMedia} meses` : 'só a competência (sem meses anteriores carregados)';
+        const conf = !eo.conferencia ? '' : eo.conferencia.fecha ? ' · movimento confere com o saldo do mês anterior'
+          : ` · atenção: saldo anterior + entradas − saídas difere do saldo em ${fmt.currency(eo.conferencia.diferenca, cur)}`;
+        view.kpis.push(
+          {
+            label: 'Cobertura do estoque (meses)', value: eo.cobertura, format: 'ratio',
+            tone: eo.conferencia && !eo.conferencia.fecha ? 'warn' : undefined,
+            hint: eo.cobertura == null ? 'Sem consumo (saídas) no período'
+              : `Consumo médio ${fmt.compact(eo.consumoMedio, cur)}/mês (${media}) · no mês entrou ${fmt.compact(eo.entradas, cur)} e saiu ${fmt.compact(eo.saidas, cur)}${conf}`,
+          },
+          {
+            label: 'Comprado e não aplicado', value: eo.naoAplicado.valor, format: 'currency', tone: eo.naoAplicado.valor > 0 ? 'warn' : undefined,
+            hint: `${eo.naoAplicado.pct != null ? `${(eo.naoAplicado.pct * 100).toFixed(1).replace('.', ',')}% do estoque próprio · ` : ''}entrada há mais de ${estoqueObra.DIAS_NAO_APLICADO} dias sem consumo depois`,
+          },
+        );
+      }
     }
     // Clientes: visão de obra (cliente da obra quando a seleção é uma obra só e medições em aberto)
     if (def.slug === 'clientes' && !view.empty) {

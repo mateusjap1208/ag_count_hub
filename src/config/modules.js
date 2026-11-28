@@ -330,7 +330,6 @@ const modules = [
       { id: 'classe', label: 'Maiores classes de avaliação', field: 'classe', value: 'valor', chart: 'hbar', top: 10 },
       { id: 'tipo', label: 'Valor por tipo de material', field: 'tipoMaterial', value: 'valor', chart: 'doughnut', top: 8 },
       { id: 'centro', label: 'Maiores centros (plantas)', field: 'centro', value: 'valor', chart: 'hbar', top: 10 },
-      { id: 'materiais', field: 'material', value: '_count', chart: null },
     ],
     kpis: (s) => {
       const t = (k) => s.totals?.[k]?.sum ?? 0;
@@ -344,9 +343,7 @@ const modules = [
         { label: 'Estoque de terceiros', value: posse['Estoque de terceiros'] || 0, format: 'currency', hint: 'Classe "Materiais de Terceiros"' },
         { label: 'Itens obsoletos', value: gg.Obsoleto || 0, format: 'currency', tone: gg.Obsoleto ? 'neg' : undefined, hint: 'Sem movimento há mais de 365 dias' },
         { label: 'Sem giro > 180 dias', value: semGiro, format: 'currency', tone: semGiro ? 'warn' : undefined, hint: `${total ? ((semGiro / total) * 100).toFixed(1).replace('.', ',') : '0,0'}% do estoque` },
-        { label: 'Entradas no período', value: t('entradas'), format: 'currency' },
-        { label: 'Saídas no período', value: t('saidas'), format: 'currency' },
-        { label: 'Materiais', value: Object.keys(g(s, 'materiais')).length, format: 'number' },
+        // + "Cobertura do estoque" e "Comprado e não aplicado" (services/estoqueObra.js), acrescentados no moduleController
       ];
     },
   },

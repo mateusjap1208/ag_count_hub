@@ -1,0 +1,72 @@
+<%# Estoque · visão de obra (services/estoqueObra.js): comprado e não aplicado e material parado, só estoque próprio. Recebe: eo, cur, fmt %>
+<% const data = (d) => d ? d.split('-').reverse().join('/') : '—';
+   const qtd = (v) => v == null ? '—' : v.toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+   const desc = (x) => x.descricao ? `${x.material} · ${x.descricao}` : x.material;
+   const local = (x) => [x.centro, x.deposito].filter(Boolean).join(' / ') || '—'; %>
+
+<div class="card bloco-largo cli-faturas est-nao-aplicado" data-ordem-chave="comprado-nao-aplicado">
+  <div class="card-head">
+    <h2>Comprado e não aplicado</h2>
+    <span class="hint">Estoque próprio com última entrada há mais de 90 dias e nenhum consumo depois dela · ZL0190 · valores em <%= cur %></span>
+  </div>
+  <% if (!eo.naoAplicado.total) { %>
+    <p class="hint">Nenhum material comprado e não aplicado nesta seleção.</p>
+  <% } else { %>
+    <p class="conta-arr-resumo">Valor: <strong><%= fmt.currency(eo.naoAplicado.valor, cur) %></strong><% if (eo.naoAplicado.pct != null) { %> (<%= (eo.naoAplicado.pct * 100).toFixed(1).replace('.', ',') %>% do estoque próprio)<% } %> · <%= fmt.number(eo.naoAplicado.materiais) %> materiais em <%= fmt.number(eo.naoAplicado.total) %> posições<% if (eo.naoAplicado.total > eo.naoAplicado.itens.length) { %> · mostrando as <%= fmt.number(eo.naoAplicado.itens.length) %> de maior valor<% } %></p>
+    <div class="tl-picker"><input class="input" type="search" placeholder="Buscar material, descrição ou depósito" data-filtro-tabela="#tab-nao-aplicado" aria-label="Buscar material, descrição ou depósito"></div>
+    <div class="table-wrap conta-arr-wrap">
+      <table id="tab-nao-aplicado">
+        <thead><tr><th>Material</th><th>Centro / depósito</th><th>Última entrada</th><th class="num">Dias desde a entrada</th><th>Último consumo</th><th class="num">Quantidade</th><th>Un.</th><th class="num">Valor</th></tr></thead>
+        <tbody>
+          <% eo.naoAplicado.itens.forEach(x => { %>
+            <tr>
+              <td class="cli-texto"><%= desc(x) %></td>
+              <td><%= local(x) %></td>
+              <td><%= data(x.ultimaEntrada) %></td>
+              <td class="num"><%= fmt.number(x.diasDesdeEntrada) %></td>
+              <td><%= x.ultimoConsumo ? data(x.ultimoConsumo) : 'Nunca consumido' %></td>
+              <td class="num"><%= qtd(x.quantidade) %></td>
+              <td><%= x.unidade || '—' %></td>
+              <td class="num"><%= fmt.currency(x.valor, cur) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+        <tfoot><tr><td colspan="7">Total comprado e não aplicado</td><td class="num"><%= fmt.currency(eo.naoAplicado.valor, cur) %></td></tr></tfoot>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<div class="card bloco-largo cli-faturas est-parado" data-ordem-chave="material-parado">
+  <div class="card-head">
+    <h2>Material parado</h2>
+    <span class="hint">Estoque próprio sem movimento há mais de 180 dias (Baixo Giro e Obsoleto), para remanejar a outra frente ou vender · valores em <%= cur %></span>
+  </div>
+  <% if (!eo.parado.total) { %>
+    <p class="hint">Nenhum material parado nesta seleção.</p>
+  <% } else { %>
+    <p class="conta-arr-resumo">Parado: <strong><%= fmt.currency(eo.parado.valor, cur) %></strong> · obsoleto (mais de 365 dias): <strong class="<%= eo.parado.obsoleto > 0 ? 'neg' : '' %>"><%= fmt.currency(eo.parado.obsoleto, cur) %></strong> · <%= fmt.number(eo.parado.materiais) %> materiais em <%= fmt.number(eo.parado.total) %> posições<% if (eo.parado.total > eo.parado.itens.length) { %> · mostrando as <%= fmt.number(eo.parado.itens.length) %> de maior valor<% } %></p>
+    <div class="tl-picker"><input class="input" type="search" placeholder="Buscar material, descrição ou depósito" data-filtro-tabela="#tab-parado" aria-label="Buscar material, descrição ou depósito"></div>
+    <div class="table-wrap conta-arr-wrap">
+      <table id="tab-parado">
+        <thead><tr><th>Material</th><th>Centro / depósito</th><th>Status</th><th class="num">Dias parado</th><th>Último movimento</th><th>Último consumo</th><th class="num">Quantidade</th><th>Un.</th><th class="num">Valor</th></tr></thead>
+        <tbody>
+          <% eo.parado.itens.forEach(x => { %>
+            <tr>
+              <td class="cli-texto"><%= desc(x) %></td>
+              <td><%= local(x) %></td>
+              <td><span class="badge badge-giro" data-giro="<%= x.statusGiro %>"><%= x.statusGiro %></span></td>
+              <td class="num"><%= x.diasSemMov == null ? '—' : fmt.number(x.diasSemMov) %></td>
+              <td><%= data(x.ultimoMovimento) %></td>
+              <td><%= x.ultimoConsumo ? data(x.ultimoConsumo) : 'Nunca consumido' %></td>
+              <td class="num"><%= qtd(x.quantidade) %></td>
+              <td><%= x.unidade || '—' %></td>
+              <td class="num"><%= fmt.currency(x.valor, cur) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+        <tfoot><tr><td colspan="8">Total parado</td><td class="num"><%= fmt.currency(eo.parado.valor, cur) %></td></tr></tfoot>
+      </table>
+    </div>
+  <% } %>
+</div>
